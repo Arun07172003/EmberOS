@@ -4,6 +4,7 @@
 start:
     cli
 
+    xor cx, cx
     xor ax, ax
     mov ds, ax
     mov es, ax
@@ -17,6 +18,12 @@ start:
     cld
     mov si, message
     call print_string
+    call print_newline
+    mov si, message
+    call print_string
+    call print_newline
+    call print_hex
+    call print_newline
     jmp hang
 
 print_string:
@@ -33,6 +40,32 @@ print:
 done:
     mov bx, 0x1707
     popa
+    ret
+
+print_newline:
+    mov al, 0x0A
+    mov ah, 0x0E
+    int 0x10
+
+    mov al, 0x0D
+    mov ah, 0x0E
+    int 0x10
+    ret
+
+print_hex:
+    mov al, cl
+    cmp al, 10
+    jl .number
+    add al, 55
+    jmp .print
+.number:
+    add al, '0'
+.print:
+    mov ah, 0x0E
+    int 0x10
+    inc cx
+    cmp cx, 0x10
+    jne print_hex
     ret
 
 hang:
