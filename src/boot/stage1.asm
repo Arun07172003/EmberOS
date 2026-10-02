@@ -23,7 +23,6 @@ start:
     call print_string
     call print_newline
     call print_hex
-    call print_newline
     jmp hang
 
 print_string:
@@ -53,6 +52,7 @@ print_newline:
     ret
 
 print_hex:
+    call print_prefix
     mov al, cl
     cmp al, 10
     jl .number
@@ -63,6 +63,7 @@ print_hex:
 .print:
     mov ah, 0x0E
     int 0x10
+    call print_newline
     inc cx
     cmp cx, 0x10
     jne print_hex
@@ -72,6 +73,21 @@ hang:
     cli
     hlt
     jmp hang
+
+print_prefix:
+    mov al, '0'
+    mov ah, 0x0E
+    int 0x10
+
+    mov al, 'x'
+    mov ah, 0x0E
+    int 0x10
+
+
+    mov al, '0'
+    mov ah, 0x0E
+    int 0x10
+    ret
 
 message db "Hello from bootloader", 0
 
