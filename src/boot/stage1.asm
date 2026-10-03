@@ -30,7 +30,10 @@ start:
     mov al, [boot_drive]    ; brackets = the VALUE, not the address
     call print_hex_byte     ; prints two digits, e.g. "80"
     call print_newline
-
+    mov dx, 0xABCF
+    call print_prefix
+    call print_hex_2_bytes
+    call print_newline
     jmp hang                ; never fall into the routines below
 
 ; ---------------------------------------------------------
@@ -108,6 +111,20 @@ print_hex_byte:
     mov al, ah
     and al, 0x0F            ; low nibble
     call print_hex
+    popa
+    ret
+
+;----------------------------------------------------------
+;print_hex_2_bytes: DX = 2 bytes, prints 4 hex digits
+;preservves all registers
+print_hex_2_bytes:
+    pusha
+    mov ax, dx
+    shr ax, 8
+    call print_hex_byte
+    mov ax, dx
+    and ax, 0x00FF
+    call print_hex_byte
     popa
     ret
 
