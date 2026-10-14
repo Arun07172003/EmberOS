@@ -35,21 +35,6 @@ ebpb_fs_type:           db "FAT12   "     ; 0x36, 8 bytes
 start:
     jmp 0x7C0:step1
 
-interrupt_zero:
-    pusha
-    mov si, panic_msg
-.loop:
-    lodsb
-    cmp al, 0
-    je .done
-    mov ah, 0x0E
-    int 0x10
-    jmp .loop
-.done:
-    popa
-    jmp hang
-    
-
  step1:
     cli
     mov ax, 0x7C0
@@ -63,33 +48,23 @@ interrupt_zero:
 
     mov [boot_drive], dl    ; save BIOS boot drive immediately
 
-    mov word[ss:0x00], interrupt_zero
-    mov word[ss:0x02], 0x7C0
+    mov ah, 0x02            ; Disk read sector
+    mov al, 0x01            ; Number of sectors to read
+    mov ch, 0x00            ; Cylinder Number
+    mov cl, 0x02            ; sector number
+    mov dh, 0x00            ; head number
+    mov bx, buffer
 
-    mov si, message
+    int 0x13
+    jc .error
+    mov si, buffer
     call print_string
     call print_newline
-
-    mov si, message
-    call print_string
-    call print_newline
-
-    call print_num          ; prints 0x0 .. 0xF, one per line
-
-    mov si, msg_drive
-    call print_string
-    call print_prefix       ; "0x"
-    mov al, [boot_drive]    ; brackets = the VALUE, not the address
-    call print_hex_byte     ; prints two digits, e.g. "80"
-    call print_newline
-    mov dx, 0xABCF
-    call print_prefix
-    call print_hex_2_bytes
-    call print_newline
-    mov ax, 0x00
-    div ax
     jmp hang                ; never fall into the routines below
 
+.error:
+    mov si, error_msg
+    jmp hang
 ; ---------------------------------------------------------
 hang:
     cli
@@ -204,6 +179,8 @@ print_num:
 message:    db "Hello from bootloader", 0
 msg_drive:  db "Boot drive: ", 0
 boot_drive: db 0
-panic_msg:  db "PANIC.................", 0x0D, 0x0A, 0
+error_msg:  db "ERROR READING SECTOR.........", 0x0D, 0x0A, 0
 times 510 - ($ - $$) db 0
 dw 0xAA55
+
+buffer:
