@@ -1,35 +1,41 @@
+/* linker.ld - lays out the kernel in memory
+ *
+ * Stage 2 loads kernel.bin to physical 0x10000 and jumps there,
+ * so everything is linked to start at 0x10000.
+ */
 ENTRY(_start)
-OUTPUT_FORMAT(binary)
+OUTPUT_FORMAT(elf32-i386)       /* ELF so gdb gets symbols; the Makefile
+                                   turns it into a flat kernel.bin */
 
 SECTIONS
 {
-    . = 1M;
+    . = 0x10000;
 
-    .text : 
+    .text :
     {
-        *(.text.entry)          /* _start first, so it's at exactly 0x10000 */
-        *(.text*)
+        *(.text.entry)          /* _start first, at exactly 0x10000 */
+        *(.text*)               /* then all other code */
     }
 
-    .rodata : 
-    { 
-        *(.rodata*)
+    .rodata :
+    {
+        *(.rodata*)             /* constants and string literals */
     }
 
-    .data : 
-    { 
-        *(.data*)
+    .data :
+    {
+        *(.data*)               /* globals with an initial value */
     }
 
-    .bss : 
+    .bss :
     {
         __bss_start = .;
         *(COMMON)
-        *(.bss*)
+        *(.bss*)                /* globals without an initial value */
         __bss_end = .;
     }
 
-    /DISCARD/ : 
+    /DISCARD/ :
     {
         *(.comment)
         *(.eh_frame)
