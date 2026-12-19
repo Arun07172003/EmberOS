@@ -136,7 +136,10 @@ disk_error:
     call print_string
     mov al, [disk_status]
     call print_hex_byte
-    jmp hang
+disk_hang:
+    cli
+    hlt
+    jmp disk_hang
 
 ; ---------------------------------------------------------
 ; print_string: SI = pointer to null-terminated string
@@ -187,9 +190,6 @@ print_hex:
     popa
     ret
 
-; ---------------------------------------------------------
-; data
-; ---------------------------------------------------------
 
 use_lba:            db 0
 disk_status:        db 0

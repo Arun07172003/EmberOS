@@ -1,13 +1,22 @@
 [bits 16]
 [org 0x7E00]
 
+KERNEL_SEG  equ 0x1000         ; real mode: 0x1000 * 16 = 0x10000
+KERNEL_OFF  equ 0x0000
+KERNEL_ADDR equ 0x10000        ; protected mode: plain address
+KERNEL_LBA  equ 5              ; first sector after stage 2
+
+; KERNEL_SECTORS comes from the Makefile (-DKERNEL_SECTORS=...)
+%ifndef KERNEL_SECTORS
+    %error "KERNEL_SECTORS is not defined; build with make"
+%endif
+%if KERNEL_SECTORS < 1 || KERNEL_SECTORS > 512
+    %error "KERNEL_SECTORS must be 1..512 (kernel at most 256 KB)"
+%endif
+
 CODE_SEG equ gdt_code - gdt_start
 DATA_SEG equ gdt_data - gdt_start
 
-STAGE3_SEG      equ 0x1000      ; segment: 0x1000 * 16 = 0x10000
-STAGE3_OFF      equ 0x0000      ; offset within that segment
-STAGE3_LBA      equ 5           ; stage 3 starts right after the stage 2
-STAGE3_SECTORS  equ 1           ; 1 * 512 = 512 bytes
 ; ---------------------------------------------------------
 ; entry: stage 1 jumps here with DL = boot drive
 ; ---------------------------------------------------------
@@ -29,28 +38,15 @@ stage2:
 
     call enable_a20             ; halts with a message if it fails
 
-    ; (kernel loading goes here, while BIOS disk calls still work)
-    
-    call disk_init              ; pick LBA or CHS, read drive geometry
-
-    mov ax, STAGE3_SEG
-    mov es, ax                  ; can't move a number straight into ES
-    mov bx, STAGE3_OFF          ; ES:BX = 1000:0000 = physical 0x10000
-    mov ax, STAGE3_LBA
-    mov cx, STAGE3_SECTORS
-
-    call read_sectors           ; halts with an error message on failure
-    or ax, ax
-    mov es, ax                  ; put ES back to 0
-
-    ; --- print it ---
-    mov ax, STAGE3_SEG
-    mov ds, ax
-    mov si, STAGE3_OFF          ; DS:SI = 1000:0000
-    call print_string
-
+    ; --- load the kernel while BIOS disk calls still work ---
+    call disk_init
+    mov ax, KERNEL_SEG
+    mov es, ax
+    mov bx, KERNEL_OFF          ; ES:BX = 1000:0000 = physical 0x10000
+    mov ax, KERNEL_LBA
+    mov cx, KERNEL_SECTORS
+    call read_sectors           ; halts with "Disk error" on failure
     xor ax, ax
-    mov ds, ax                  ; DS back to 0
     mov es, ax                  ; ES back to 0
 
     ; --- switch to protected mode ---
@@ -64,8 +60,6 @@ stage2:
     or eax, 1                   ; set PE (protection enable)
     mov cr0, eax
     jmp CODE_SEG:pmode          ; far jump loads CS and flushes the pipeline
-
-%include "disk.asm"
 
 ; ---------------------------------------------------------
 ; enable_a20
@@ -285,6 +279,8 @@ gdt_descriptor:
     dd gdt_start                ; linear address of the GDT
 
 ; ---------------------------------------------------------
+%include "disk.asm"
+
 [bits 32]
 pmode:
     mov ax, DATA_SEG
@@ -295,14 +291,6 @@ pmode:
     mov ss, ax
     mov esp, 0x90000
 
-    VIDEO_MEM equ 0xB8000
-    ROW       equ 19
-    COL       equ 0
-
-    mov dword [VIDEO_MEM + (ROW * 80 + COL) * 2], 0x0F4B0F4F    ; "OK"
-
-hang:
-    hlt
-    jmp hang
+    jmp KERNEL_ADDR             ; enter the kernel (_start in entry.asm)
 
 times 2048 - ($ - $$) db 0

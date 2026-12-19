@@ -1,2 +1,9 @@
+# connect to QEMU started with `make debug`
 target remote localhost:1234
 
+# load C symbols so you can use function names and see source lines
+symbol-file build/kernel.elf
+
+# stop when the C kernel starts, then show the source around it
+break kernel_main
+continue

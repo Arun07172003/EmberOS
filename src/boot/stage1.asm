@@ -52,13 +52,10 @@ hang:
     jmp hang
 
 %include "disk.asm"
-; ---------------------------------------------------------
-; data
-; ---------------------------------------------------------
-boot_drive:         db 0
 
+; data
+boot_drive:         db 0
 message:    db "Hello from stage 1", 0x0D, 0x0A, 0
 info:       db "Stage 2 loaded", 0x0D, 0x0A, 0
-
 times 510 - ($ - $$) db 0
 dw 0xAA55
