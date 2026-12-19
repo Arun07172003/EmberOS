@@ -1,1 +1,21 @@
-build
+# Build directory and outputs
+build/
+*.o
+*.d
+*.elf
+*.bin
+*.lst
+*.map
+*.img
+
+# Backup and temporary files
+*.bak
+*.swp
+*.swo
+*~
+*.log
+
+# Editor and OS metadata
+.vscode/
+.idea/
+.DS_Store
